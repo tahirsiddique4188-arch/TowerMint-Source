@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TowerMint</title>
+<style>
+  :root {
+    --bg: #070B12;
+    --panel: rgba(12, 18, 30, 0.94);
+    --panel-solid: #0C121E;
+    --surface: #131D2E;
+    --border: rgba(56, 189, 248, 0.16);
+    --border-strong: rgba(56, 189, 248, 0.4);
+    --text: #E6EDF6;
+    --muted: #8FA3BF;
+    --accent: #22D3EE;
+    --accent-2: #3B82F6;
+    --ok: #34D399;
+    --warn: #FBBF24;
+    --danger: #F87171;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-width: none;
+  }
+  *::-webkit-scrollbar { display: none; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 13px;
+    user-select: none;
+    touch-action: none;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .topbar {
+    position: relative;
+    z-index: 20;
+    height: 52px;
+    padding: 0 12px;
+    background: rgba(7, 11, 18, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--border-strong);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.25px;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+
+  .icon-btn {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn.primary {
+    background: linear-gradient(135deg, #06B6D4, #2563EB);
+    border-color: transparent;
+    color: #fff;
+  }
+  .icon-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  /* Viewport */
+  .viewport-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #111D30 0%, #070B12 75%);
+  }
+
+  #canvas3d { width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .status-pill {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 12;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(7, 11, 18, 0.84);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    max-width: calc(100% - 190px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); flex-shrink: 0; }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+  .mode-bar {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 12;
+    display: flex;
+    background: rgba(7, 11, 18, 0.84);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+    backdrop-filter: blur(8px);
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 5px 8px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .mode-btn.active {
+    background: linear-gradient(135deg, rgba(34,211,238,0.26), rgba(59,130,246,0.28));
+    color: #fff;
+  }
+
+  /* Lift / Floor Rail */
+  .lift-rail {
+    position: absolute;
+    right: 10px;
+    top: 56px;
+    bottom: 106px;
+    z-index: 13;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(7, 11, 18, 0.78);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .lift-btn {
+    min-width: 36px;
+    height: 28px;
+    padding: 0 6px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .lift-btn.active {
+    background: linear-gradient(135deg, #06B6D4, #2563EB);
+    color: #fff;
+    border-color: rgba(255,255,255,0.2);
+  }
+
+  /* Room Jump Strip */
+  .room-strip {
+    position: absolute;
+    bottom: 64px;
+    left: 10px;
+    right: 60px;
+    z-index: 12;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .room-chip {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(7, 11, 18, 0.84);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  .room-chip:active { border-color: var(--accent); color: var(--accent); }
+
+  /* Virtual Joystick */
+  #joystickWrap {
+    display: none;
+    position: absolute;
+    bottom: 108px;
+    left: 16px;
+    z-index: 14;
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    background: rgba(7, 11, 18, 0.58);
+    border: 1.5px solid var(--border-strong);
+    touch-action: none;
+  }
+  #joystickKnob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(135deg, rgba(34,211,238,0.85), rgba(37,99,235,0.9));
+    box-shadow: 0 0 12px rgba(34,211,238,0.45);
+  }
+
+  .walk-hint {
+    display: none;
+    position: absolute;
+    top: 48px;
+    left: 10px;
+    z-index: 12;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: rgba(7, 11, 18, 0.78);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+  }
+
+  /* Bottom Navigation */
+  .bottom-bar {
+    position: relative;
+    z-index: 20;
+    height: 56px;
+    background: rgba(7, 11, 18, 0.95);
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    padding: 4px 6px;
+    gap: 2px;
+  }
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab-btn svg { width: 17px; height: 17px; }
+  .tab-btn.active { color: var(--accent); background: rgba(34, 211, 238, 0.1); }
+
+  /* Drawer */
+  .drawer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 56px;
+    z-index: 18;
+    max-height: 64%;
+    background: var(--panel);
+    backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border-strong);
+    border-radius: 18px 18px 0 0;
+    transform: translateY(105%);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.open { transform: translateY(0); }
+
+  .drawer-head {
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .drawer-title { font-size: 13px; font-weight: 700; color: #fff; }
+  .close-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .drawer-body {
+    padding: 14px 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .input, .select, .textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #090F1A;
+    color: var(--text);
+    font-size: 12px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); }
+  .textarea { min-height: 120px; font-family: monospace; font-size: 11px; line-height: 1.4; }
+
+  .upload-box {
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 12px;
+    padding: 14px;
+    text-align: center;
+    background: rgba(34, 211, 238, 0.04);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+  .upload-box img { max-height: 120px; max-width: 100%; border-radius: 8px; border: 1px solid var(--border); display: none; }
+
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    flex: 1;
+    min-width: 100px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn.primary { background: linear-gradient(135deg, #06B6D4, #2563EB); border-color: transparent; color: #fff; }
+  .btn.danger { border-color: rgba(248,113,113,0.4); color: #FCA5A5; }
+
+  .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .preset-card {
+    padding: 10px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-align: center;
+    cursor: pointer;
+  }
+  .preset-card.active { border-color: var(--accent); background: rgba(34, 211, 238, 0.14); }
+  .preset-name { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .preset-meta { font-size: 10px; color: var(--muted); }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stat-box { background: #090F1A; border: 1px solid var(--border); border-radius: 9px; padding: 8px 5px; text-align: center; }
+  .stat-val { font-size: 14px; font-weight: 700; color: var(--accent); }
+  .stat-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; }
+
+  .audit-list { display: flex; flex-direction: column; gap: 6px; }
+  .audit-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: #090F1A;
+    border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  .badge { padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+  .badge.ok { background: rgba(52,211,153,0.16); color: var(--ok); }
+  .badge.warn { background: rgba(251,191,36,0.16); color: var(--warn); }
+
+  .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .swatch { width: 30px; height: 30px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
+  .swatch.active { border-color: var(--accent); transform: scale(1.06); }
+
+  .notice {
+    padding: 9px 11px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: rgba(34, 211, 238, 0.08);
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .notice.error { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.12); color: #FECACA; }
+  .notice.ok { border-color: rgba(52, 211, 153, 0.4); background: rgba(52, 211, 153, 0.1); color: #A7F3D0; }
+
+  .loader {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: rgba(7, 11, 18, 0.84);
+    backdrop-filter: blur(8px);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .loader.show { display: flex; }
+  .spinner {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 3px solid rgba(34, 211, 238, 0.2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .modal-bg {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: rgba(7, 11, 18, 0.8);
+    backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 400px; background: var(--panel-solid); border: 1px solid var(--border-strong); border-radius: 16px; overflow: hidden; }
+  .modal-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  #offlineBanner {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: var(--bg);
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="logo.png" alt="TowerMint">
+      <div style="min-width:0">
+        <div class="brand-title">TowerMint</div>
+        <div class="brand-sub" id="projectNameLabel">Skyline 10F Tower</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btnResetCam" title="Reset Camera" aria-label="Reset Camera">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btnSettings" title="API Settings" aria-label="API Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+        </svg>
+      </button>
+      <button class="icon-btn primary" id="btnExportQuick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Export
+      </button>
+    </div>
+  </header>
+
+  <!-- 3D Viewport -->
+  <div class="viewport-wrap">
+    <canvas id="canvas3d"></canvas>
+
+    <div class="status-pill" id="statusPill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">10F | Validated</span>
+    </div>
+
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="orbit">Orbit</button>
+      <button class="mode-btn" data-mode="walk">Walk</button>
+      <button class="mode-btn" data-mode="cutaway">Cutaway</button>
+    </div>
+
+    <div class="walk-hint" id="walkHint">Drag to look | Joystick / WASD to walk</div>
+
+    <div class="lift-rail" id="liftRail"></div>
+    <div id="joystickWrap"><div id="joystickKnob"></div></div>
+    <div class="room-strip" id="roomStrip"></div>
+
+    <div id="offlineBanner">
+      <div style="max-width:300px;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:16px;font-weight:700;color:#fff;">3D Engine Unavailable</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5;">
+          Connect to the internet once to load Three.js WebGL, then reopen TowerMint.
+        </div>
+        <button class="btn primary" onclick="location.reload()">Retry</button>
+      </div>
+    </div>
+
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      <div style="font-size:14px;font-weight:700;" id="loaderTitle">Analyzing Blueprint</div>
+      <div style="font-size:11px;color:var(--muted);max-width:260px;" id="loaderSub">
+        Gemini Vision is detecting rooms, walls, doors, and interior components.
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Up Drawer -->
+  <section class="drawer" id="drawer">
+    <div class="drawer-head">
+      <div class="drawer-title" id="drawerTitle">Blueprint to 3D</div>
+      <button class="close-btn" id="btnCloseDrawer" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </section>
+
+  <!-- Bottom Tabs -->
+  <nav class="bottom-bar">
+    <button class="tab-btn" data-tab="upload">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <span>Blueprint</span>
+    </button>
+    <button class="tab-btn" data-tab="floors">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+        <polyline points="2 12 12 17 22 12"/>
+        <polyline points="2 17 12 22 22 17"/>
+      </svg>
+      <span>Floors</span>
+    </button>
+    <button class="tab-btn" data-tab="audit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M9 11l3 3L22 4"/>
+        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+      <span>Audit</span>
+    </button>
+    <button class="tab-btn" data-tab="style">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="9"/>
+        <path d="M12 3a9 9 0 0 0 0 18"/>
+      </svg>
+      <span>Design</span>
+    </button>
+    <button class="tab-btn" data-tab="presets">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1"/>
+        <rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/>
+        <rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+      <span>Presets</span>
+    </button>
+  </nav>
+
+  <!-- API Settings Modal -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <div class="drawer-head">
+        <div class="drawer-title">Gemini API Settings</div>
+        <button class="close-btn" id="btnCloseSettings" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="notice">Your Gemini API key stays strictly on this device and is never included in exported client HTML files.</div>
+        <div>
+          <div class="field-label">Gemini API Key</div>
+          <input class="input" type="password" id="apiKeyInput" placeholder="Enter your Gemini API key">
+        </div>
+        <div>
+          <div class="field-label">Model</div>
+          <select class="select" id="modelSelect">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Recommended)</option>
+            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+          </select>
+        </div>
+        <div>
+          <div class="field-label">Custom Model ID (Optional)</div>
+          <input class="input" type="text" id="customModelInput" placeholder="Leave blank to use selected model">
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="btnClearKey">Clear Key</button>
+          <button class="btn primary" id="btnSaveSettings">Save Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="hiddenFileInput" accept="image/*" style="display:none">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+  if (typeof THREE === "undefined") {
+    document.getElementById("offlineBanner").style.display = "flex";
+    return;
+  }
+
+  /* ================= TEMPLATE FLOOR BUILDERS ================= */
+  function makeTypicalApartmentFloor(label) {
+    return {
+      label,
+      rooms: [
+        { name: "Living Room", type: "living", x: -3.2, z: 1.5, w: 7.4, d: 6.8, floor: "oak" },
+        { name: "Kitchen & Dining", type: "kitchen", x: 3.8, z: 1.5, w: 6.2, d: 6.8, floor: "marble" },
+        { name: "Master Bedroom", type: "bedroom", x: -3.2, z: -3.4, w: 7.4, d: 3.0, floor: "oak" },
+        { name: "Bathroom", type: "bathroom", x: 3.8, z: -3.4, w: 6.2, d: 3.0, floor: "slate" }
+      ],
+      walls: [
+        { x1: -7, z1: -5, x2: 7, z2: -5, t: 0.22, openings: [{ type: "window", at: 0.28, w: 2.2 }, { type: "window", at: 0.72, w: 1.8 }] },
+        { x1: 7, z1: -5, x2: 7, z2: 5, t: 0.22, openings: [{ type: "window", at: 0.55, w: 2.6 }] },
+        { x1: 7, z1: 5, x2: -7, z2: 5, t: 0.22, openings: [{ type: "door", at: 0.5, w: 1.3 }, { type: "window", at: 0.2, w: 2.0 }, { type: "window", at: 0.8, w: 2.2 }] },
+        { x1: -7, z1: 5, x2: -7, z2: -5, t: 0.22, openings: [{ type: "window", at: 0.42, w: 2.6 }] },
+        { x1: 0.6, z1: -5, x2: 0.6, z2: 5, t: 0.16, openings: [{ type: "door", at: 0.22, w: 1.1 }, { type: "door", at: 0.68, w: 1.8 }] },
+        { x1: -7, z1: -1.9, x2: 7, z2: -1.9, t: 0.16, openings: [{ type: "door", at: 0.36, w: 1.1 }, { type: "door", at: 0.78, w: 1.0 }] }
+      ],
+      furniture: [
+        { type: "rug", x: -3.2, z: 1.8, w: 3.8, d: 2.6, rot: 0, color: "#475569" },
+        { type: "sofa", x: -3.2, z: 0.5, w: 2.8, d: 0.95, rot: 0, color: "#334155" },
+        { type: "armchair", x: -5.4, z: 1.9, w: 0.9, d: 0.9, rot: 1.57, color: "#0EA5E9" },
+        { type: "coffee_table", x: -3.2, z: 1.9, w: 1.4, d: 0.75, rot: 0, color: "#8B6947" },
+        { type: "tv_unit", x: -3.2, z: 4.35, w: 2.2, d: 0.5, rot: 3.14, color: "#1E293B" },
+        { type: "plant", x: -6.1, z: 4.1, w: 0.55, d: 0.55, rot: 0 },
+        { type: "lamp", x: -1.4, z: 0.4, w: 0.45, d: 0.45, rot: 0 },
+        { type: "kitchen_counter", x: 5.9, z: 0.4, w: 0.85, d: 3.6, rot: 1.57, color: "#CBD5E1" },
+        { type: "dining_table", x: 3.4, z: 2.5, w: 1.9, d: 1.0, rot: 0, color: "#7C5B3E" },
+        { type: "bed", x: -4.2, z: -3.55, w: 2.0, d: 2.1, rot: 0, color: "#3B82F6" },
+        { type: "nightstand", x: -5.65, z: -4.2, w: 0.55, d: 0.45, rot: 0 },
+        { type: "wardrobe", x: -0.9, z: -4.55, w: 2.0, d: 0.6, rot: 0, color: "#94A3B8" },
+        { type: "vanity", x: 2.4, z: -4.45, w: 1.4, d: 0.55, rot: 0 },
+        { type: "shower", x: 5.9, z: -3.9, w: 1.4, d: 1.4, rot: 0 },
+        { type: "toilet", x: 4.1, z: -4.35, w: 0.55, d: 0.7, rot: 0 }
+      ]
+    };
+  }
+
+  function makeLobbyFloor() {
+    return {
+      label: "F1 Lobby",
+      rooms: [
+        { name: "Main Lobby", type: "lobby", x: -2.2, z: 0, w: 9.2, d: 9.6, floor: "marble" },
+        { name: "Lift Core", type: "utility", x: 4.6, z: -2.0, w: 4.4, d: 5.6, floor: "slate" },
+        { name: "Security Desk", type: "office", x: 4.6, z: 2.8, w: 4.4, d: 4.0, floor: "oak" }
+      ],
+      walls: [
+        { x1: -7, z1: -5, x2: 7, z2: -5, t: 0.24, openings: [{ type: "window", at: 0.35, w: 4.2 }] },
+        { x1: 7, z1: -5, x2: 7, z2: 5, t: 0.24, openings: [{ type: "window", at: 0.72, w: 2.6 }] },
+        { x1: 7, z1: 5, x2: -7, z2: 5, t: 0.24, openings: [{ type: "door", at: 0.36, w: 2.4 }, { type: "window", at: 0.75, w: 2.6 }] },
+        { x1: -7, z1: 5, x2: -7, z2: -5, t: 0.24, openings: [{ type: "window", at: 0.5, w: 4.2 }] },
+        { x1: 2.4, z1: -5, x2: 2.4, z2: 5, t: 0.18, openings: [{ type: "door", at: 0.28, w: 1.5 }, { type: "door", at: 0.76, w: 1.2 }] }
+      ],
+      furniture: [
+        { type: "rug", x: -2.4, z: 0.6, w: 4.6, d: 3.4, rot: 0, color: "#1E293B" },
+        { type: "sofa", x: -4.2, z: -1.4, w: 2.6, d: 0.9, rot: 0, color: "#0EA5E9" },
+        { type: "sofa", x: -4.2, z: 2.2, w: 2.6, d: 0.9, rot: 3.14, color: "#334155" },
+        { type: "coffee_table", x: -4.2, z: 0.4, w: 1.5, d: 0.8, rot: 0, color: "#8B6947" },
+        { type: "desk", x: 4.6, z: 2.9, w: 2.1, d: 0.8, rot: 0 },
+        { type: "office_chair", x: 4.6, z: 3.8, w: 0.6, d: 0.6, rot: 3.14 },
+        { type: "plant", x: -6.0, z: -4.0, w: 0.65, d: 0.65, rot: 0 },
+        { type: "plant", x: -6.0, z: 4.0, w: 0.65, d: 0.65, rot: 0 },
+        { type: "plant", x: 1.4, z: -4.0, w: 0.65, d: 0.65, rot: 0 }
+      ]
+    };
+  }
+
+  function makeSkyline10F() {
+    const floors = [makeLobbyFloor()];
+    for (let i = 2; i <= 10; i++) {
+      floors.push(makeTypicalApartmentFloor(`F${i} Suite`));
+    }
+    return {
+      name: "Skyline 10F Tower",
+      width: 14,
+      depth: 10,
+      floorHeight: 3.1,
+      style: { wallColor: "#DCE5F0", trimColor: "#1E293B", floorType: "oak", lighting: "evening" },
+      entrance: { x: -2.0, z: 5.0 },
+      floors
+    };
+  }
+
+  function makeVilla2F() {
+    return {
+      name: "Modern Villa 2F",
+      width: 14,
+      depth: 10,
+      floorHeight: 3.1,
+      style: { wallColor: "#E9E5DC", trimColor: "#243044", floorType: "oak", lighting: "day" },
+      entrance: { x: 0, z: 5.0 },
+      floors: [
+        makeTypicalApartmentFloor("F1 Ground"),
+        makeTypicalApartmentFloor("F2 Upper")
+      ]
+    };
+  }
+
+  function makeStudio1F() {
+    return {
+      name: "Studio Loft",
+      width: 10,
+      depth: 8,
+      floorHeight: 3.0,
+      style: { wallColor: "#E5E7EB", trimColor: "#1F2937", floorType: "oak", lighting: "day" },
+      entrance: { x: 0, z: 4.0 },
+      floors: [{
+        label: "F1 Studio",
+        rooms: [
+          { name: "Living & Sleep", type: "living", x: -1.4, z: 0, w: 6.8, d: 7.6, floor: "oak" },
+          { name: "Bath", type: "bathroom", x: 3.4, z: -2.0, w: 2.8, d: 3.8, floor: "slate" },
+          { name: "Kitchen", type: "kitchen", x: 3.4, z: 1.9, w: 2.8, d: 3.8, floor: "marble" }
+        ],
+        walls: [
+          { x1: -5, z1: -4, x2: 5, z2: -4, t: 0.22, openings: [{ type: "window", at: 0.35, w: 2.6 }] },
+          { x1: 5, z1: -4, x2: 5, z2: 4, t: 0.22, openings: [{ type: "window", at: 0.72, w: 1.6 }] },
+          { x1: 5, z1: 4, x2: -5, z2: 4, t: 0.22, openings: [{ type: "door", at: 0.5, w: 1.25 }, { type: "window", at: 0.2, w: 1.8 }] },
+          { x1: -5, z1: 4, x2: -5, z2: -4, t: 0.22, openings: [{ type: "window", at: 0.5, w: 2.6 }] },
+          { x1: 2.0, z1: -4, x2: 2.0, z2: 0.1, t: 0.15, openings: [{ type: "door", at: 0.7, w: 0.95 }] },
+          { x1: 2.0, z1: 0.1, x2: 5, z2: 0.1, t: 0.15, openings: [] }
+        ],
+        furniture: [
+          { type: "bed", x: -2.8, z: -2.3, w: 1.85, d: 2.0, rot: 0, color: "#0EA5E9" },
+          { type: "sofa", x: -2.4, z: 1.0, w: 2.3, d: 0.9, rot: 0, color: "#475569" },
+          { type: "coffee_table", x: -2.4, z: 2.1, w: 1.1, d: 0.65, rot: 0, color: "#8B6947" },
+          { type: "desk", x: 0.6, z: -2.8, w: 1.4, d: 0.7, rot: 0 },
+          { type: "kitchen_counter", x: 4.1, z: 2.0, w: 0.8, d: 2.8, rot: 1.57, color: "#CBD5E1" },
+          { type: "shower", x: 3.9, z: -3.1, w: 1.2, d: 1.2, rot: 0 },
+          { type: "toilet", x: 3.9, z: -1.0, w: 0.5, d: 0.65, rot: 0 },
+          { type: "plant", x: -4.2, z: 3.1, w: 0.5, d: 0.5, rot: 0 }
+        ]
+      }]
+    };
+  }
+
+  const PRESET_BUILDERS = {
+    skyline10: makeSkyline10F,
+    villa2: makeVilla2F,
+    studio1: makeStudio1F
+  };
+
+  /* ================= STATE ================= */
+  let building = makeSkyline10F();
+  let activePresetKey = "skyline10";
+  let activeFloorIdx = -1; // -1 = ALL floors exterior stack, 0..N-1 = single floor interior focus
+  let viewMode = "orbit"; // orbit | walk | cutaway
+  let activeTab = null;
+  let lastAudit = { fixes: 0, overlaps: 0, totalRooms: 0, totalItems: 0, countsByType: {}, doorBlockedFixed: 0, perFloor: [] };
+  let uploadedImageBase64 = null;
+  let uploadedImageMime = "image/jpeg";
+  let uploadedDataUrl = null;
+
+  const SETTINGS_KEY = "towermint_settings_v1";
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+      return { apiKey: s.apiKey || "", model: s.model || "gemini-2.5-flash", customModel: s.customModel || "" };
+    } catch (_) {
+      return { apiKey: "", model: "gemini-2.5-flash", customModel: "" };
+    }
+  }
+  function saveSettings(o) { localStorage.setItem(SETTINGS_KEY, JSON.stringify(o)); }
+
+  /* ================= 4-LAYER VALIDATION ENGINE ================= */
+  function validateAndNormalizeTower(raw) {
+    let fixes = 0, overlaps = 0, doorBlockedFixed = 0, totalRooms = 0, totalItems = 0;
+    const countsByType = {};
+    const perFloor = [];
+
+    const b = raw && typeof raw === "object" ? JSON.parse(JSON.stringify(raw)) : makeSkyline10F();
+    b.name = (typeof b.name === "string" && b.name.trim()) ? b.name.trim().slice(0, 48) : "TowerMint Building";
+    b.width = clampNum(b.width, 6, 36, 14);
+    b.depth = clampNum(b.depth, 6, 32, 10);
+    b.floorHeight = clampNum(b.floorHeight || b.wallHeight, 2.6, 4.8, 3.1);
+
+    if (!b.style || typeof b.style !== "object") { b.style = {}; fixes++; }
+    b.style.wallColor = safeHex(b.style.wallColor, "#DCE5F0");
+    b.style.trimColor = safeHex(b.style.trimColor, "#1E293B");
+    if (!["oak", "marble", "slate"].includes(b.style.floorType)) { b.style.floorType = "oak"; fixes++; }
+    if (!["day", "evening", "night"].includes(b.style.lighting)) { b.style.lighting = "evening"; fixes++; }
+
+    const hw = b.width / 2, hd = b.depth / 2;
+    if (!b.entrance || typeof b.entrance !== "object") { b.entrance = { x: 0, z: hd }; fixes++; }
+
+    // Normalize legacy single-floor schema into floors[]
+    if (!Array.isArray(b.floors) || b.floors.length === 0) {
+      b.floors = [{ label: "F1 Ground", rooms: b.rooms || [], walls: b.walls || [], furniture: b.furniture || [] }];
+      fixes++;
+    }
+    if (b.floors.length > 10) { b.floors = b.floors.slice(0, 10); fixes++; }
+
+    const allowedTypes = new Set([
+      "sofa","armchair","coffee_table","tv_unit","bed","nightstand","wardrobe",
+      "dining_table","kitchen_counter","desk","office_chair","plant","rug","lamp",
+      "toilet","vanity","shower"
+    ]);
+
+    b.floors = b.floors.map((fl, fIdx) => {
+      const floorObj = { label: (fl.label || `F${fIdx + 1}`).toString().slice(0, 18), rooms: [], walls: [], furniture: [] };
+
+      // Layer 2: Room bounds + counts + overlap check
+      const rawRooms = Array.isArray(fl.rooms) && fl.rooms.length ? fl.rooms : [{ name: "Main Hall", type: "living", x: 0, z: 0, w: b.width, d: b.depth, floor: b.style.floorType }];
+      floorObj.rooms = rawRooms.map((r, ri) => {
+        const rw = clampNum(r.w, 1.8, b.width, 4);
+        const rd = clampNum(r.d, 1.8, b.depth, 4);
+        const rx = clampNum(r.x, -hw + rw / 2, hw - rw / 2, 0);
+        const rz = clampNum(r.z, -hd + rd / 2, hd - rd / 2, 0);
+        const rName = (r.name || `Room ${ri + 1}`).toString().slice(0, 24);
+        const inferredType = r.type || inferRoomType(rName);
+        countsByType[inferredType] = (countsByType[inferredType] || 0) + 1;
+        return {
+          name: rName, type: inferredType,
+          x: round2(rx), z: round2(rz), w: round2(rw), d: round2(rd),
+          floor: ["oak", "marble", "slate"].includes(r.floor) ? r.floor : b.style.floorType
+        };
+      });
+
+      let flOverlaps = 0;
+      for (let i = 0; i < floorObj.rooms.length; i++) {
+        for (let j = i + 1; j < floorObj.rooms.length; j++) {
+          const a = floorObj.rooms[i], c = floorObj.rooms[j];
+          const ox = Math.max(0, Math.min(a.x + a.w / 2, c.x + c.w / 2) - Math.max(a.x - a.w / 2, c.x - c.w / 2));
+          const oz = Math.max(0, Math.min(a.z + a.d / 2, c.z + c.d / 2) - Math.max(a.z - a.d / 2, c.z - c.d / 2));
+          if (ox > 0.35 && oz > 0.35) flOverlaps++;
+        }
+      }
+      overlaps += flOverlaps;
+      totalRooms += floorObj.rooms.length;
+
+      // Layer 1: Snap walls to 0.05m grid
+      const doorPoints = [];
+      const rawWalls = Array.isArray(fl.walls) && fl.walls.length >= 3 ? fl.walls : makeTypicalApartmentFloor("F1").walls;
+      floorObj.walls = rawWalls
+        .filter(w => w && Number.isFinite(Number(w.x1)) && Number.isFinite(Number(w.z1)) && Number.isFinite(Number(w.x2)) && Number.isFinite(Number(w.z2)))
+        .map(w => {
+          const x1 = snap(clampNum(w.x1, -hw - 0.5, hw + 0.5, 0), 0.05);
+          const z1 = snap(clampNum(w.z1, -hd - 0.5, hd + 0.5, 0), 0.05);
+          const x2 = snap(clampNum(w.x2, -hw - 0.5, hw + 0.5, 0), 0.05);
+          const z2 = snap(clampNum(w.z2, -hd - 0.5, hd + 0.5, 0), 0.05);
+          if (Math.abs(x1 - w.x1) > 0.02 || Math.abs(z1 - w.z1) > 0.02) fixes++;
+          const len = Math.hypot(x2 - x1, z2 - z1);
+          const openings = Array.isArray(w.openings) ? w.openings
+            .filter(o => o && (o.type === "door" || o.type === "window"))
+            .map(o => {
+              const at = clampNum(o.at, 0.12, 0.88, 0.5);
+              if (o.type === "door") doorPoints.push({ x: x1 + (x2 - x1) * at, z: z1 + (z2 - z1) * at });
+              return { type: o.type, at, w: clampNum(o.w, 0.7, Math.max(0.8, len * 0.7), o.type === "door" ? 1.1 : 1.8) };
+            }) : [];
+          return { x1, z1, x2, z2, t: clampNum(w.t, 0.12, 0.35, 0.2), openings };
+        })
+        .filter(w => Math.hypot(w.x2 - w.x1, w.z2 - w.z1) >= 0.45);
+
+      // Layer 3 & 4: Ground-lock + Door clearance clamp
+      const rawFurn = Array.isArray(fl.furniture) ? fl.furniture : [];
+      floorObj.furniture = rawFurn.filter(f => f && typeof f === "object").map(f => {
+        const type = allowedTypes.has(f.type) ? f.type : "coffee_table";
+        if (type !== f.type) fixes++;
+        const fw = clampNum(f.w, 0.35, 4.8, 1.0);
+        const fd = clampNum(f.d, 0.35, 4.8, 0.8);
+        let fx = clampNum(f.x, -hw + 0.45, hw - 0.45, 0);
+        let fz = clampNum(f.z, -hd + 0.45, hd - 0.45, 0);
+
+        if (type !== "rug" && type !== "plant") {
+          for (const dp of doorPoints) {
+            const dist = Math.hypot(fx - dp.x, fz - dp.z);
+            if (dist < 0.88) {
+              const pushX = fx - dp.x, pushZ = fz - dp.z;
+              const pl = Math.hypot(pushX, pushZ) || 1;
+              fx = clampNum(dp.x + (pushX / pl) * 0.95, -hw + 0.45, hw - 0.45, fx);
+              fz = clampNum(dp.z + (pushZ / pl) * 0.95, -hd + 0.45, hd - 0.45, fz);
+              doorBlockedFixed++;
+              fixes++;
+            }
+          }
+        }
+        return {
+          type, x: round2(fx), z: round2(fz), w: round2(fw), d: round2(fd),
+          rot: Number.isFinite(Number(f.rot)) ? round2(Number(f.rot)) : 0,
+          color: f.color ? safeHex(f.color, "#334155") : undefined
+        };
+      });
+      totalItems += floorObj.furniture.length;
+
+      perFloor.push({
+        label: floorObj.label,
+        rooms: floorObj.rooms.length,
+        doors: doorPoints.length,
+        items: floorObj.furniture.length,
+        overlaps: flOverlaps
+      });
+      return floorObj;
+    });
+
+    lastAudit = { fixes, overlaps, totalRooms, totalItems, countsByType, doorBlockedFixed, perFloor };
+    return b;
+  }
+
+  function inferRoomType(name) {
+    const n = String(name || "").toLowerCase();
+    if (n.includes("bed")) return "bedroom";
+    if (n.includes("bath") || n.includes("toilet") || n.includes("wc")) return "bathroom";
+    if (n.includes("kitchen") || n.includes("dining")) return "kitchen";
+    if (n.includes("office") || n.includes("study") || n.includes("desk")) return "office";
+    if (n.includes("lobby") || n.includes("reception")) return "lobby";
+    return "living";
+  }
+
+  function clampNum(v, min, max, fb) { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; }
+  function snap(v, s) { return Math.round(v / s) * s; }
+  function round2(v) { return Math.round(v * 100) / 100; }
+  function safeHex(v, fb) { return /^#[0-9a-fA-F]{6}$/.test(String(v || "")) ? String(v) : fb; }
+
+  /* ================= THREE.JS 3D ENGINE ================= */
+  const canvas = document.getElementById("canvas3d");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(54, 1, 0.1, 260);
+  const worldGroup = new THREE.Group();
+  const lightsGroup = new THREE.Group();
+  scene.add(worldGroup, lightsGroup);
+
+  const orbit = { theta: 0.62, phi: 1.05, radius: 36, target: new THREE.Vector3(0, 12, 0) };
+  const walk = { pos: new THREE.Vector3(0, 1.62, 6), yaw: 0, pitch: -0.02 };
+  const keys = {};
+  const joyVec = { x: 0, y: 0 };
+
+  function makeFloorTexture(type) {
+    const c = document.createElement("canvas");
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext("2d");
+    if (type === "marble") {
+      ctx.fillStyle = "#D8DEE6"; ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = "#B8C4D4"; ctx.lineWidth = 1.5;
+      for (let i = 0; i <= 128; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke();
+      }
+    } else if (type === "slate") {
+      ctx.fillStyle = "#4B5563"; ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = "#374151"; ctx.lineWidth = 2;
+      for (let y = 0; y < 128; y += 32) {
+        for (let x = 0; x < 128; x += 64) {
+          ctx.fillStyle = ((x + y) % 64 === 0) ? "#4F5A6B" : "#444F5E";
+          ctx.fillRect(x, y, 64, 32);
+          ctx.strokeRect(x, y, 64, 32);
+        }
+      }
+    } else {
+      ctx.fillStyle = "#A37B54"; ctx.fillRect(0, 0, 128, 128);
+      for (let y = 0; y < 128; y += 16) {
+        ctx.fillStyle = (y / 16) % 2 === 0 ? "#9D744D" : "#AB835B";
+        ctx.fillRect(0, y, 128, 15);
+        ctx.fillStyle = "rgba(50,30,10,0.28)";
+        ctx.fillRect(0, y + 15, 128, 1);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  }
+
+  function applyLighting(mode) {
+    while (lightsGroup.children.length) lightsGroup.remove(lightsGroup.children[0]);
+    if (mode === "night") {
+      scene.background = new THREE.Color("#060A13");
+      scene.fog = new THREE.Fog("#060A13", 48, 150);
+      lightsGroup.add(new THREE.HemisphereLight(0x3B5998, 0x0B101B, 0.55));
+      const moon = new THREE.DirectionalLight(0x93C5FD, 0.65);
+      moon.position.set(18, 36, 18); lightsGroup.add(moon);
+    } else if (mode === "evening") {
+      scene.background = new THREE.Color("#101726");
+      scene.fog = new THREE.Fog("#101726", 55, 165);
+      lightsGroup.add(new THREE.HemisphereLight(0xBAE6FD, 0x1E293B, 0.78));
+      const sun = new THREE.DirectionalLight(0xFFD0A1, 1.05);
+      sun.position.set(24, 34, 22); lightsGroup.add(sun);
+    } else {
+      scene.background = new THREE.Color("#0E1726");
+      scene.fog = new THREE.Fog("#0E1726", 60, 175);
+      lightsGroup.add(new THREE.HemisphereLight(0xE0F2FE, 0x1F2937, 0.96));
+      const sun = new THREE.DirectionalLight(0xFFFFFF, 1.15);
+      sun.position.set(24, 42, 22); lightsGroup.add(sun);
+    }
+    if (activeFloorIdx >= 0) {
+      const fl = building.floors[activeFloorIdx];
+      const baseY = activeFloorIdx * building.floorHeight;
+      fl.rooms.forEach(r => {
+        const pt = new THREE.PointLight(0xFFE4B5, mode === "night" ? 1.15 : 0.6, 12, 2);
+        pt.position.set(r.x, baseY + building.floorHeight - 0.35, r.z);
+        lightsGroup.add(pt);
+      });
+    }
+  }
+
+  function addBox(parent, w, h, d, mat, x, y, z, ry = 0) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    parent.add(m);
+    return m;
+  }
+
+  function buildFurnitureMesh(item) {
+    const g = new THREE.Group();
+    const w = item.w, d = item.d;
+    const pMat = new THREE.MeshStandardMaterial({ color: item.color || "#334155", roughness: 0.72 });
+    const wood = new THREE.MeshStandardMaterial({ color: "#7C5B3E", roughness: 0.65 });
+    const lightMat = new THREE.MeshStandardMaterial({ color: "#E2E8F0", roughness: 0.45 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.55 });
+    const glass = new THREE.MeshStandardMaterial({ color: "#BAE6FD", transparent: true, opacity: 0.42 });
+
+    switch (item.type) {
+      case "rug": addBox(g, w, 0.02, d, pMat, 0, 0.01, 0); break;
+      case "sofa":
+        addBox(g, w, 0.42, d, pMat, 0, 0.21, 0);
+        addBox(g, w, 0.44, 0.22, pMat, 0, 0.62, -d / 2 + 0.11);
+        addBox(g, 0.2, 0.55, d, pMat, -w / 2 + 0.1, 0.4, 0);
+        addBox(g, 0.2, 0.55, d, pMat, w / 2 - 0.1, 0.4, 0);
+        break;
+      case "armchair":
+        addBox(g, w, 0.42, d, pMat, 0, 0.21, 0);
+        addBox(g, w, 0.42, 0.2, pMat, 0, 0.6, -d / 2 + 0.1);
+        break;
+      case "coffee_table":
+        addBox(g, w, 0.07, d, wood, 0, 0.42, 0);
+        addBox(g, w * 0.8, 0.38, d * 0.8, darkMat, 0, 0.19, 0);
+        break;
+      case "tv_unit":
+        addBox(g, w, 0.48, d, darkMat, 0, 0.24, 0);
+        addBox(g, w * 0.72, 0.85, 0.06, new THREE.MeshStandardMaterial({ color: "#0B1120" }), 0, 1.05, 0);
+        break;
+      case "bed":
+        addBox(g, w, 0.3, d, wood, 0, 0.15, 0);
+        addBox(g, w - 0.12, 0.22, d - 0.14, lightMat, 0, 0.41, 0.02);
+        addBox(g, w - 0.12, 0.12, d * 0.55, pMat, 0, 0.54, d * 0.15);
+        addBox(g, w, 0.95, 0.12, wood, 0, 0.475, -d / 2 + 0.06);
+        break;
+      case "wardrobe": addBox(g, w, 2.15, d, pMat, 0, 1.075, 0); break;
+      case "kitchen_counter":
+        addBox(g, d, 0.88, w, pMat, 0, 0.44, 0);
+        addBox(g, d + 0.05, 0.06, w + 0.05, darkMat, 0, 0.91, 0);
+        break;
+      case "dining_table":
+        addBox(g, w, 0.08, d, pMat, 0, 0.74, 0);
+        addBox(g, 0.12, 0.7, 0.12, darkMat, -w/2 + 0.2, 0.35, 0);
+        addBox(g, 0.12, 0.7, 0.12, darkMat, w/2 - 0.2, 0.35, 0);
+        break;
+      case "desk":
+        addBox(g, w, 0.06, d, wood, 0, 0.74, 0);
+        addBox(g, 0.08, 0.72, d - 0.1, darkMat, -w/2 + 0.1, 0.36, 0);
+        addBox(g, 0.08, 0.72, d - 0.1, darkMat, w/2 - 0.1, 0.36, 0);
+        addBox(g, 0.52, 0.34, 0.04, darkMat, 0, 1.02, -d/4);
+        break;
+      case "office_chair":
+        addBox(g, w * 0.85, 0.08, d * 0.85, darkMat, 0, 0.46, 0);
+        addBox(g, w * 0.85, 0.5, 0.08, darkMat, 0, 0.74, -d * 0.35);
+        break;
+      case "plant": {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.36, 8), lightMat);
+        pot.position.y = 0.18; g.add(pot);
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), new THREE.MeshStandardMaterial({ color: "#16A34A", roughness: 0.8 }));
+        leaf.position.y = 0.62; leaf.scale.set(1, 1.2, 1); g.add(leaf);
+        break;
+      }
+      case "lamp": {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.45, 6), lightMat);
+        stem.position.y = 0.725; g.add(stem);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.28, 10), new THREE.MeshStandardMaterial({ color: "#FDE68A", emissive: "#F59E0B", emissiveIntensity: 0.45 }));
+        shade.position.y = 1.5; g.add(shade);
+        break;
+      }
+      case "shower":
+        addBox(g, w, 0.08, d, lightMat, 0, 0.04, 0);
+        addBox(g, w, 2.0, 0.04, glass, 0, 1.0, d / 2 - 0.02);
+        break;
+      case "vanity":
+        addBox(g, w, 0.82, d, lightMat, 0, 0.41, 0);
+        addBox(g, w * 0.75, 0.7, 0.04, glass, 0, 1.45, -d / 2 + 0.05);
+        break;
+      case "toilet":
+        addBox(g, 0.36, 0.4, 0.45, lightMat, 0, 0.2, 0.1);
+        addBox(g, 0.38, 0.72, 0.2, lightMat, 0, 0.36, -0.2);
+        break;
+      default:
+        addBox(g, w, 0.52, d, pMat, 0, 0.26, 0);
+    }
+    g.position.set(item.x, 0, item.z);
+    g.rotation.y = item.rot || 0;
+    return g;
+  }
+
+  function buildWall(parent, wall, h, wallMat, trimMat, glassMat, doorMat) {
+    const dx = wall.x2 - wall.x1, dz = wall.z2 - wall.z1;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.1) return;
+    const wg = new THREE.Group();
+    wg.position.set(wall.x1, 0, wall.z1);
+    wg.rotation.y = -Math.atan2(dz, dx);
+
+    const ops = (wall.openings || [])
+      .map(o => ({ type: o.type, s: Math.max(0.08, o.at * len - o.w / 2), e: Math.min(len - 0.08, o.at * len + o.w / 2) }))
+      .filter(o => o.e - o.s > 0.3)
+      .sort((a, b) => a.s - b.s);
+
+    let c = 0;
+    ops.forEach(op => {
+      if (op.s > c) {
+        const sl = op.s - c;
+        addBox(wg, sl, h, wall.t, wallMat, c + sl / 2, h / 2, 0);
+      }
+      const ow = op.e - op.s, mid = (op.s + op.e) / 2;
+      if (op.type === "door") {
+        if (h > 2.15) addBox(wg, ow, h - 2.15, wall.t, wallMat, mid, 2.15 + (h - 2.15) / 2, 0);
+        addBox(wg, 0.08, 2.15, wall.t + 0.04, doorMat, op.s + 0.04, 1.075, 0);
+        addBox(wg, 0.08, 2.15, wall.t + 0.04, doorMat, op.e - 0.04, 1.075, 0);
+      } else {
+        addBox(wg, ow, 0.9, wall.t, wallMat, mid, 0.45, 0);
+        addBox(wg, ow, Math.max(0.1, h - 2.2), wall.t, wallMat, mid, 2.2 + Math.max(0.1, h - 2.2) / 2, 0);
+        addBox(wg, ow, 1.3, 0.04, glassMat, mid, 1.55, 0);
+        addBox(wg, ow + 0.08, 0.06, wall.t + 0.08, trimMat, mid, 0.9, 0);
+      }
+      c = op.e;
+    });
+    if (len > c) addBox(wg, len - c, h, wall.t, wallMat, c + (len - c) / 2, h / 2, 0);
+    parent.add(wg);
+  }
+
+  function rebuildScene() {
+    while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+    applyLighting(building.style.lighting);
+
+    // Ground blueprint grid pad
+    const grid = new THREE.GridHelper(48, 24, 0x22D3EE, 0x1E293B);
+    grid.position.y = -0.04;
+    worldGroup.add(grid);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: building.style.wallColor, roughness: 0.86 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: building.style.trimColor, roughness: 0.5 });
+    const slabMat = new THREE.MeshStandardMaterial({ color: "#1E293B", roughness: 0.72 });
+    const doorMat = new THREE.MeshStandardMaterial({ color: "#6B4F3A", roughness: 0.65 });
+    const glowWinMat = new THREE.MeshStandardMaterial({
+      color: "#7DD3FC",
+      emissive: building.style.lighting === "day" ? "#0EA5E9" : "#F59E0B",
+      emissiveIntensity: building.style.lighting === "day" ? 0.12 : 0.34,
+      transparent: true, opacity: 0.42
+    });
+    const floorCache = {};
+
+    const renderSingle = (activeFloorIdx >= 0 && activeFloorIdx < building.floors.length);
+    const startIdx = renderSingle ? activeFloorIdx : 0;
+    const endIdx = renderSingle ? activeFloorIdx : building.floors.length - 1;
+
+    for (let i = startIdx; i <= endIdx; i++) {
+      const fl = building.floors[i];
+      const fg = new THREE.Group();
+      const elevY = renderSingle ? 0 : i * building.floorHeight;
+      fg.position.y = elevY;
+
+      // Floor slab + slight balcony overhang for tower aesthetic
+      addBox(fg, building.width + 0.8, 0.18, building.depth + 0.8, slabMat, 0, -0.09, 0);
+
+      if (renderSingle) {
+        // Full interior detail mode (fast even for 10-story towers!)
+        fl.rooms.forEach(r => {
+          const ft = r.floor || building.style.floorType;
+          if (!floorCache[ft]) floorCache[ft] = new THREE.MeshStandardMaterial({ map: makeFloorTexture(ft), roughness: 0.7 });
+          const fm = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), floorCache[ft]);
+          fm.rotation.x = -Math.PI / 2; fm.position.set(r.x, 0.004, r.z);
+          fg.add(fm);
+        });
+        fl.walls.forEach(w => buildWall(fg, w, building.floorHeight - 0.18, wallMat, trimMat, glowWinMat, doorMat));
+        fl.furniture.forEach(f => fg.add(buildFurnitureMesh(f)));
+
+        if (viewMode === "walk") {
+          addBox(fg, building.width + 0.3, 0.14, building.depth + 0.3, new THREE.MeshStandardMaterial({ color: "#E2E8F0" }), 0, building.floorHeight - 0.1, 0);
+        }
+      } else {
+        // Exterior Tower Stack mode (ultra-lightweight & stunning for 10 floors!)
+        const h = building.floorHeight - 0.18;
+        const perimWalls = fl.walls.slice(0, 4);
+        perimWalls.forEach(w => buildWall(fg, w, h, wallMat, trimMat, glowWinMat, doorMat));
+        // Subtle glowing cyan balcony rail accent
+        const railMat = new THREE.MeshBasicMaterial({ color: 0x22D3EE, transparent: true, opacity: 0.38 });
+        addBox(fg, building.width + 0.82, 0.06, 0.06, railMat, 0, 0.55, building.depth / 2 + 0.4);
+        addBox(fg, building.width + 0.82, 0.06, 0.06, railMat, 0, 0.55, -building.depth / 2 - 0.4);
+      }
+      worldGroup.add(fg);
+    }
+
+    // Tower rooftop crown in All-Floors view
+    if (!renderSingle) {
+      const topY = building.floors.length * building.floorHeight;
+      addBox(worldGroup, building.width + 0.9, 0.24, building.depth + 0.9, slabMat, 0, topY, 0);
+      addBox(worldGroup, building.width * 0.45, 1.0, building.depth * 0.45, trimMat, 0, topY + 0.62, 0);
+    }
+
+    document.getElementById("projectNameLabel").textContent = `${building.name} (${building.floors.length}F)`;
+    updateStatusUI();
+    renderLiftRail();
+    renderRoomChips();
+  }
+
+  function updateStatusUI() {
+    const dot = document.getElementById("statusDot");
+    dot.className = lastAudit.overlaps > 0 ? "dot warn" : "dot";
+    const flText = activeFloorIdx < 0 ? `${building.floors.length}F Stack` : building.floors[activeFloorIdx].label;
+    document.getElementById("statusText").textContent = `${flText} | ${lastAudit.totalRooms} rooms | ${lastAudit.fixes} fixed`;
+  }
+
+  function renderLiftRail() {
+    const rail = document.getElementById("liftRail");
+    rail.innerHTML = "";
+    const allBtn = document.createElement("button");
+    allBtn.className = "lift-btn" + (activeFloorIdx === -1 ? " active" : "");
+    allBtn.textContent = "ALL";
+    allBtn.onclick = () => selectFloor(-1);
+    rail.appendChild(allBtn);
+
+    for (let i = building.floors.length - 1; i >= 0; i--) {
+      const b = document.createElement("button");
+      b.className = "lift-btn" + (activeFloorIdx === i ? " active" : "");
+      b.textContent = `F${i + 1}`;
+      b.onclick = () => selectFloor(i);
+      rail.appendChild(b);
+    }
+  }
+
+  function selectFloor(idx) {
+    activeFloorIdx = idx;
+    if (idx === -1) {
+      viewMode = "orbit";
+      document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === "orbit"));
+      document.getElementById("joystickWrap").style.display = "none";
+      document.getElementById("walkHint").style.display = "none";
+      const totalH = building.floors.length * building.floorHeight;
+      orbit.target.set(0, totalH * 0.48, 0);
+      orbit.radius = Math.max(20, totalH * 1.15, building.width * 1.45);
+      orbit.phi = 1.05;
+    } else {
+      orbit.target.set(0, 0.9, 0);
+      orbit.radius = Math.max(11, Math.max(building.width, building.depth) * 1.32);
+      orbit.phi = viewMode === "cutaway" ? 0.56 : 0.88;
+      walk.pos.set(building.entrance.x, 1.62, building.entrance.z - 0.8);
+    }
+    rebuildScene();
+  }
+
+  function renderRoomChips() {
+    const strip = document.getElementById("roomStrip");
+    strip.innerHTML = "";
+    if (activeFloorIdx < 0) return;
+    building.floors[activeFloorIdx].rooms.forEach(r => {
+      const c = document.createElement("button");
+      c.className = "room-chip";
+      c.textContent = r.name;
+      c.onclick = () => {
+        if (viewMode === "walk") walk.pos.set(r.x, 1.62, r.z);
+        else { orbit.target.set(r.x, 0.8, r.z); orbit.radius = Math.max(7.5, Math.max(r.w, r.d) * 1.45); }
+      };
+      strip.appendChild(c);
+    });
+  }
+
+  function setMode(mode) {
+    viewMode = mode;
+    if ((mode === "walk" || mode === "cutaway") && activeFloorIdx === -1) {
+      activeFloorIdx = 0; // Enter Floor 1 automatically
+    }
+    document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+    document.getElementById("joystickWrap").style.display = mode === "walk" ? "block" : "none";
+    document.getElementById("walkHint").style.display = mode === "walk" ? "block" : "none";
+    if (mode === "orbit" && activeFloorIdx === -1) selectFloor(-1);
+    else if (mode === "cutaway") { orbit.phi = 0.54; orbit.radius = Math.max(building.width, building.depth) * 1.35; orbit.target.set(0, 0.5, 0); rebuildScene(); }
+    else if (mode === "walk") { walk.pos.set(building.entrance.x, 1.62, building.entrance.z - 0.8); walk.yaw = 0; walk.pitch = -0.02; rebuildScene(); }
+    else { orbit.phi = 0.9; orbit.target.set(0, 0.9, 0); rebuildScene(); }
+  }
+
+  document.querySelectorAll(".mode-btn").forEach(btn => btn.addEventListener("click", () => setMode(btn.dataset.mode)));
+  document.getElementById("btnResetCam").addEventListener("click", () => selectFloor(activeFloorIdx));
+
+  /* ================= CONTROLS ================= */
+  let dragging = false, lastX = 0, lastY = 0, lastPinch = 0;
+  canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (viewMode === "walk") {
+      walk.yaw -= dx * 0.0055;
+      walk.pitch = Math.max(-0.9, Math.min(0.9, walk.pitch - dy * 0.0045));
+    } else {
+      orbit.theta -= dx * 0.007;
+      orbit.phi = Math.max(0.24, Math.min(1.48, orbit.phi - dy * 0.006));
+    }
+  });
+  window.addEventListener("pointerup", () => { dragging = false; });
+  canvas.addEventListener("wheel", e => { if (viewMode !== "walk") orbit.radius = Math.max(5, Math.min(78, orbit.radius + e.deltaY * 0.02)); }, { passive: true });
+  canvas.addEventListener("touchmove", e => {
+    if (e.touches.length === 2 && viewMode !== "walk") {
+      const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      if (lastPinch > 0) orbit.radius = Math.max(5, Math.min(78, orbit.radius + (lastPinch - dist) * 0.08));
+      lastPinch = dist;
+    }
+  }, { passive: true });
+  canvas.addEventListener("touchend", () => { lastPinch = 0; });
+
+  window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; });
+  window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+  const joyWrap = document.getElementById("joystickWrap"), joyKnob = document.getElementById("joystickKnob");
+  let joyActive = false;
+  function updateJoy(cx, cy) {
+    const r = joyWrap.getBoundingClientRect(), mr = r.width * 0.36;
+    let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy);
+    if (d > mr) { dx = dx / d * mr; dy = dy / d * mr; }
+    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    joyVec.x = dx / mr; joyVec.y = dy / mr;
+  }
+  joyWrap.addEventListener("pointerdown", e => { e.stopPropagation(); joyActive = true; updateJoy(e.clientX, e.clientY); });
+  window.addEventListener("pointermove", e => { if (joyActive) updateJoy(e.clientX, e.clientY); });
+  window.addEventListener("pointerup", () => { if (joyActive) { joyActive = false; joyVec.x = 0; joyVec.y = 0; joyKnob.style.transform = "translate(-50%, -50%)"; } });
+
+  function resize() {
+    const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  function animate() {
+    requestAnimationFrame(animate);
+    if (viewMode === "walk" && activeFloorIdx >= 0) {
+      let fwd = -joyVec.y, strafe = joyVec.x;
+      if (keys.w || keys.arrowup) fwd++; if (keys.s || keys.arrowdown) fwd--;
+      if (keys.a || keys.arrowleft) strafe--; if (keys.d || keys.arrowright) strafe++;
+      if (fwd !== 0 || strafe !== 0) {
+        const sy = Math.sin(walk.yaw), cy = Math.cos(walk.yaw);
+        walk.pos.x = clampNum(walk.pos.x + (-sy * fwd + cy * strafe) * 0.085, -building.width / 2 + 0.35, building.width / 2 - 0.35, walk.pos.x);
+        walk.pos.z = clampNum(walk.pos.z + (-cy * fwd - sy * strafe) * 0.085, -building.depth / 2 + 0.35, building.depth / 2 + 1.5, walk.pos.z);
+      }
+      camera.position.copy(walk.pos);
+      camera.rotation.order = "YXZ"; camera.rotation.y = walk.yaw; camera.rotation.x = walk.pitch; camera.rotation.z = 0;
+    } else {
+      camera.position.set(
+        orbit.target.x + orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+        orbit.target.z + orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta)
+      );
+      camera.lookAt(orbit.target);
+    }
+    renderer.render(scene, camera);
+  }
+
+  /* ================= GEMINI VISION API CALL ================= */
+  async function generateFromBlueprint(floorCount, notes) {
+    const s = loadSettings();
+    if (!s.apiKey.trim()) { openSettings(); showToast("Add your Gemini API key first"); return; }
+    if (!uploadedImageBase64) { showToast("Upload a floor plan image first"); return; }
+
+    const model = (s.customModel && s.customModel.trim()) ? s.customModel.trim() : s.model;
+    const loader = document.getElementById("loader");
+    loader.classList.add("show");
+    document.getElementById("loaderTitle").textContent = `Generating ${floorCount}-Floor Building`;
+    document.getElementById("loaderSub").textContent = `Using ${model} to detect exact rooms, walls, doors & interior layout...`;
+
+    const promptText = `Analyze this 2D architectural floor plan / blueprint and return ONLY a single valid JSON object for a ${floorCount}-floor building centered at (0,0) with floor at Y=0:
+{
+  "name": "Short Building Name",
+  "width": number (6 to 30 meters),
+  "depth": number (6 to 26 meters),
+  "floorHeight": 3.1,
+  "style": { "wallColor": "#E9E5DC", "trimColor": "#1E293B", "floorType": "oak|marble|slate", "lighting": "day|evening|night" },
+  "entrance": { "x": number, "z": number },
+  "floors": [
+    {
+      "label": "F1 Ground",
+      "rooms": [ { "name": "Room Name", "type": "living|bedroom|kitchen|bathroom|office|lobby", "x": centerX, "z": centerZ, "w": width, "d": depth, "floor": "oak|marble|slate" } ],
+      "walls": [ { "x1": number, "z1": number, "x2": number, "z2": number, "t": 0.2, "openings": [ { "type": "door|window", "at": 0.15..0.85, "w": meters } ] } ],
+      "furniture": [ { "type": "sofa|armchair|coffee_table|tv_unit|bed|nightstand|wardrobe|dining_table|kitchen_counter|desk|office_chair|plant|rug|lamp|toilet|vanity|shower", "x": number, "z": number, "w": meters, "d": meters, "rot": radians, "color": "#hex" } ]
+    }
+  ]
+}
+Return 1 complete typical floor blueprint inside floors[0]; the app will replicate/stack up to ${floorCount} floors cleanly.
+Keep all rooms non-overlapping and keep doors clear of furniture.${notes ? "\nUser notes: " + notes : ""}`;
+
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(s.apiKey.trim())}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }, { inline_data: { mime_type: uploadedImageMime, data: uploadedImageBase64 } }] }],
+          generationConfig: { temperature: 0.2, responseMimeType: "application/json" }
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      let text = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json/gi, "").replace(/```/g, "").trim();
+      const parsed = JSON.parse(text);
+
+      // Replicate typical floor up to requested floorCount (1..10)
+      const desired = Math.min(10, Math.max(1, parseInt(floorCount, 10) || 1));
+      const baseFloor = (Array.isArray(parsed.floors) && parsed.floors[0]) ? parsed.floors[0] : { label: "F1", rooms: parsed.rooms || [], walls: parsed.walls || [], furniture: parsed.furniture || [] };
+      const stacked = [];
+      for (let i = 0; i < desired; i++) {
+        const clone = JSON.parse(JSON.stringify(baseFloor));
+        clone.label = `F${i + 1}`;
+        stacked.push(clone);
+      }
+      parsed.floors = stacked;
+
+      building = validateAndNormalizeTower(parsed);
+      activePresetKey = null;
+      selectFloor(desired > 1 ? -1 : 0);
+      closeDrawer();
+      showToast(`Generated ${desired}F building (${lastAudit.totalRooms} rooms)`);
+    } catch (err) {
+      showToast("Generation failed: " + (err.message || err));
+      const box = document.getElementById("uploadStatusBox");
+      if (box) { box.className = "notice error"; box.style.display = "block"; box.textContent = "Error: " + (err.message || err); }
+    } finally {
+      loader.classList.remove("show");
+    }
+  }
+
+  /* ================= STANDALONE EXPORT ================= */
+  function exportWebsite() {
+    const safeJson = JSON.stringify(building).replace(/</g, "\\u003c");
+    const safeName = (building.name || "TowerMint").replace(/[<>"]/g, "");
+    const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>${safeName} - TowerMint 3D</title><style>*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}html,body{width:100%;height:100%;overflow:hidden;background:#070B12;color:#E6EDF6;font-family:system-ui,sans-serif;touch-action:none}#c{width:100%;height:100%;display:block}.bar{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:10;pointer-events:none}.pill{pointer-events:auto;background:rgba(7,11,18,.84);border:1px solid rgba(56,189,248,.3);padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700}.btns{pointer-events:auto;display:flex;gap:4px;background:rgba(7,11,18,.84);border:1px solid rgba(56,189,248,.24);padding:3px;border-radius:10px}button{border:none;background:transparent;color:#94A3B8;padding:6px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer}button.a{background:linear-gradient(135deg,#06B6D4,#2563EB);color:#fff}.lift{position:fixed;right:12px;top:60px;bottom:24px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;background:rgba(7,11,18,.8);border:1px solid rgba(56,189,248,.24);padding:4px;border-radius:10px;z-index:12}</style></head><body><canvas id="c"></canvas><div class="bar"><div class="pill">${safeName}</div><div class="btns"><button id="mO" class="a">Orbit</button><button id="mW">Walk</button></div></div><div class="lift" id="lift"></div><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script><script>const B=${safeJson};let fi=-1,mode="orbit";const r=new THREE.WebGLRenderer({canvas:document.getElementById("c"),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio||1,2));const s=new THREE.Scene();s.background=new THREE.Color("#0E1726");const cam=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,0.1,260);const wg=new THREE.Group();s.add(wg,new THREE.HemisphereLight(0xE0F2FE,0x1F2937,0.95));const dl=new THREE.DirectionalLight(0xFFFFFF,1.1);dl.position.set(20,40,20);s.add(dl);const bx=(p,w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);p.add(q);};const wm=new THREE.MeshStandardMaterial({color:B.style.wallColor}),sm=new THREE.MeshStandardMaterial({color:"#1E293B"}),gm=new THREE.MeshStandardMaterial({color:"#7DD3FC",transparent:true,opacity:0.4});function draw(){while(wg.children.length)wg.remove(wg.children[0]);const one=fi>=0,st=one?fi:0,en=one?fi:B.floors.length-1;for(let i=st;i<=en;i++){const fl=B.floors[i],fg=new THREE.Group();fg.position.y=one?0:i*B.floorHeight;bx(fg,B.width+0.6,0.16,B.depth+0.6,sm,0,-0.08,0);(one?fl.walls:fl.walls.slice(0,4)).forEach(w=>{const dx=w.x2-w.x1,dz=w.z2-w.z1,ln=Math.hypot(dx,dz),g2=new THREE.Group();g2.position.set(w.x1,0,w.z1);g2.rotation.y=-Math.atan2(dz,dx);bx(g2,ln,B.floorHeight-0.16,w.t,wm,ln/2,(B.floorHeight-0.16)/2,0);fg.add(g2);});if(one)fl.furniture.forEach(f=>bx(fg,f.w,0.6,f.d,new THREE.MeshStandardMaterial({color:f.color||"#334155"}),f.x,0.3,f.z));wg.add(fg);}document.querySelectorAll(".lift button").forEach((b,k)=>b.className=(k===0&&fi===-1)||(k>0&&fi===B.floors.length-k)?"a":"");}const lf=document.getElementById("lift");const ab=document.createElement("button");ab.textContent="ALL";ab.onclick=()=>{fi=-1;o.t.set(0,B.floors.length*B.floorHeight*0.45,0);o.r=Math.max(20,B.floors.length*B.floorHeight*1.2);draw();};lf.appendChild(ab);for(let i=B.floors.length-1;i>=0;i--){const b=document.createElement("button");b.textContent="F"+(i+1);b.onclick=()=>{fi=i;o.t.set(0,0.9,0);o.r=16;draw();};lf.appendChild(b);}const o={th:0.6,ph:1,r:Math.max(20,B.floors.length*B.floorHeight*1.2),t:new THREE.Vector3(0,B.floors.length*B.floorHeight*0.45,0)};let dr=false,lx=0,ly=0;const cv=document.getElementById("c");cv.onpointerdown=e=>{dr=true;lx=e.clientX;ly=e.clientY;};addEventListener("pointermove",e=>{if(!dr)return;o.th-=(e.clientX-lx)*0.007;o.ph=Math.max(0.25,Math.min(1.45,o.ph-(e.clientY-ly)*0.006));lx=e.clientX;ly=e.clientY;});addEventListener("pointerup",()=>dr=false);addEventListener("wheel",e=>o.r=Math.max(6,Math.min(75,o.r+e.deltaY*0.02)),{passive:true});addEventListener("resize",()=>{r.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();});r.setSize(innerWidth,innerHeight,false);draw();(function L(){requestAnimationFrame(L);cam.position.set(o.t.x+o.r*Math.sin(o.ph)*Math.sin(o.th),o.t.y+o.r*Math.cos(o.ph),o.t.z+o.r*Math.sin(o.ph)*Math.cos(o.th));cam.lookAt(o.t);r.render(s,cam);})();<\/script></body></html>`;
+    const filename = (building.name || "towermint").toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-3d.html";
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveExportedHtml === "function") {
+      window.AndroidBridge.saveExportedHtml(filename, html);
+    } else {
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a"); a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      showToast("Exported standalone 3D HTML");
+    }
+  }
+  document.getElementById("btnExportQuick").addEventListener("click", exportWebsite);
+
+  /* ================= DRAWER TABS ================= */
+  const drawer = document.getElementById("drawer"), drawerTitle = document.getElementById("drawerTitle"), drawerBody = document.getElementById("drawerBody");
+
+  function openTab(tab) {
+    if (activeTab === tab && drawer.classList.contains("open")) { closeDrawer(); return; }
+    activeTab = tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    drawer.classList.add("open");
+
+    if (tab === "upload") {
+      drawerTitle.textContent = "Blueprint to 3D Tower";
+      drawerBody.innerHTML = `
+        <div class="upload-box" id="uploadTrigger">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#22D3EE" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <div style="font-weight:600;font-size:12px;" id="uploadLabel">${uploadedDataUrl ? "Tap to replace blueprint image" : "Tap to upload 2D floor plan"}</div>
+          <div style="font-size:10px;color:var(--muted);">Auto-detects rooms, doors, walls & interior furniture</div>
+          <img id="previewImg" alt="Blueprint" ${uploadedDataUrl ? `src="${uploadedDataUrl}" style="display:block"` : ""}>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+          <div>
+            <div class="field-label">Total Floors</div>
+            <select class="select" id="floorCountSelect">
+              ${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}" ${n===building.floors.length?"selected":""}>${n} Floor${n>1?"s":""}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <div class="field-label">Style Notes</div>
+            <input class="input" id="extraNotes" type="text" placeholder="e.g. Modern luxury apartments">
+          </div>
+        </div>
+        <div id="uploadStatusBox" class="notice" style="display:none"></div>
+        <div class="btn-row">
+          <button class="btn" id="btnSetKeyInline">API Key</button>
+          <button class="btn primary" id="btnGen3D">Generate Tower</button>
+        </div>
+      `;
+      document.getElementById("uploadTrigger").onclick = () => document.getElementById("hiddenFileInput").click();
+      document.getElementById("btnSetKeyInline").onclick = openSettings;
+      document.getElementById("btnGen3D").onclick = () => generateFromBlueprint(document.getElementById("floorCountSelect").value, document.getElementById("extraNotes").value);
+    } else if (tab === "floors") {
+      drawerTitle.textContent = `Floor Stack (${building.floors.length} / 10)`;
+      drawerBody.innerHTML = `
+        <div class="notice">Use the right Lift Rail (ALL, F1-F10) to inspect any floor's full interior smoothly without lagging your phone.</div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnAddFloor">Duplicate Top Floor</button>
+          <button class="btn danger" id="btnRemoveFloor">Remove Top Floor</button>
+        </div>
+        <div class="audit-list">
+          ${building.floors.map((fl, i) => `
+            <div class="audit-row">
+              <strong>${fl.label}</strong>
+              <span style="color:var(--muted)">${fl.rooms.length} rooms | ${fl.furniture.length} items</span>
+              <button class="btn" style="flex:0;min-width:60px;height:28px;font-size:10px;" data-jump="${i}">Open</button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("btnAddFloor").onclick = () => {
+        if (building.floors.length >= 10) { showToast("Maximum 10 floors supported"); return; }
+        const copy = JSON.parse(JSON.stringify(building.floors[building.floors.length - 1]));
+        copy.label = `F${building.floors.length + 1} Suite`;
+        building.floors.push(copy);
+        building = validateAndNormalizeTower(building);
+        rebuildScene(); openTab("floors");
+        showToast(`Added Floor ${building.floors.length}`);
+      };
+      document.getElementById("btnRemoveFloor").onclick = () => {
+        if (building.floors.length <= 1) { showToast("At least 1 floor required"); return; }
+        building.floors.pop();
+        if (activeFloorIdx >= building.floors.length) activeFloorIdx = building.floors.length - 1;
+        building = validateAndNormalizeTower(building);
+        rebuildScene(); openTab("floors");
+        showToast("Top floor removed");
+      };
+      drawerBody.querySelectorAll("[data-jump]").forEach(b => {
+        b.onclick = () => { selectFloor(parseInt(b.dataset.jump, 10)); closeDrawer(); };
+      });
+    } else if (tab === "audit") {
+      drawerTitle.textContent = "4-Layer Validation & Room Audit";
+      const typeBadges = Object.entries(lastAudit.countsByType)
+        .map(([k, v]) => `<div class="audit-row"><span style="text-transform:capitalize">${k}</span><strong>${v}</strong></div>`).join("");
+      drawerBody.innerHTML = `
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-val">${building.floors.length}</div><div class="stat-lbl">Floors</div></div>
+          <div class="stat-box"><div class="stat-val">${lastAudit.totalRooms}</div><div class="stat-lbl">Rooms</div></div>
+          <div class="stat-box"><div class="stat-val">${lastAudit.totalItems}</div><div class="stat-lbl">Items</div></div>
+          <div class="stat-box"><div class="stat-val">${lastAudit.overlaps}</div><div class="stat-lbl">Overlaps</div></div>
+        </div>
+        <div class="audit-list">
+          <div class="audit-row"><span>1. Structure Grid Snap (0.05m)</span><span class="badge ok">PASS</span></div>
+          <div class="audit-row"><span>2. Room Overlap Check</span><span class="badge ${lastAudit.overlaps===0?'ok':'warn'}">${lastAudit.overlaps===0?'CLEAN':lastAudit.overlaps+' WARN'}</span></div>
+          <div class="audit-row"><span>3. Door Clearance Lock (0.9m)</span><span class="badge ok">${lastAudit.doorBlockedFixed} FIXED</span></div>
+          <div class="audit-row"><span>4. Floor Height Ground Lock (Y=0)</span><span class="badge ok">LOCKED</span></div>
+        </div>
+        <div class="field-label">Total Room Count Breakdown</div>
+        <div class="audit-list">${typeBadges || '<div class="notice">No rooms detected</div>'}</div>
+      `;
+    } else if (tab === "style") {
+      drawerTitle.textContent = "Lighting & Materials";
+      const colors = ["#DCE5F0", "#E9E5DC", "#F1F5F9", "#D6CCC2", "#334155", "#1E293B"];
+      drawerBody.innerHTML = `
+        <div>
+          <div class="field-label">Lighting Preset</div>
+          <div class="card-grid">
+            <div class="preset-card ${building.style.lighting==='day'?'active':''}" data-l="day"><div class="preset-name">Day</div><div class="preset-meta">Bright sky</div></div>
+            <div class="preset-card ${building.style.lighting==='evening'?'active':''}" data-l="evening"><div class="preset-name">Evening</div><div class="preset-meta">Warm glow</div></div>
+            <div class="preset-card ${building.style.lighting==='night'?'active':''}" data-l="night"><div class="preset-name">Night</div><div class="preset-meta">City night</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Floor Material</div>
+          <div class="card-grid">
+            <div class="preset-card ${building.style.floorType==='oak'?'active':''}" data-f="oak"><div class="preset-name">Oak</div><div class="preset-meta">Warm wood</div></div>
+            <div class="preset-card ${building.style.floorType==='marble'?'active':''}" data-f="marble"><div class="preset-name">Marble</div><div class="preset-meta">Polished</div></div>
+            <div class="preset-card ${building.style.floorType==='slate'?'active':''}" data-f="slate"><div class="preset-name">Slate</div><div class="preset-meta">Stone tile</div></div>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Facade & Wall Color</div>
+          <div class="swatch-row">
+            ${colors.map(c => `<div class="swatch ${building.style.wallColor.toLowerCase()===c.toLowerCase()?'active':''}" data-c="${c}" style="background:${c}"></div>`).join("")}
+          </div>
+        </div>
+      `;
+      drawerBody.querySelectorAll("[data-l]").forEach(el => el.onclick = () => { building.style.lighting = el.dataset.l; rebuildScene(); openTab("style"); });
+      drawerBody.querySelectorAll("[data-f]").forEach(el => el.onclick = () => {
+        building.style.floorType = el.dataset.f;
+        building.floors.forEach(fl => fl.rooms.forEach(r => r.floor = el.dataset.f));
+        rebuildScene(); openTab("style");
+      });
+      drawerBody.querySelectorAll("[data-c]").forEach(el => el.onclick = () => { building.style.wallColor = el.dataset.c; rebuildScene(); openTab("style"); });
+    } else if (tab === "presets") {
+      drawerTitle.textContent = "Instant Demo Buildings";
+      drawerBody.innerHTML = `
+        <div class="notice">Test 10-story towers, duplex villas, and studio walkthroughs instantly with zero API key.</div>
+        <div class="card-grid">
+          <div class="preset-card ${activePresetKey==='skyline10'?'active':''}" data-p="skyline10">
+            <div class="preset-name">Skyline 10F</div>
+            <div class="preset-meta">10 Floors | Tower</div>
+          </div>
+          <div class="preset-card ${activePresetKey==='villa2'?'active':''}" data-p="villa2">
+            <div class="preset-name">Villa 2F</div>
+            <div class="preset-meta">2 Floors | Duplex</div>
+          </div>
+          <div class="preset-card ${activePresetKey==='studio1'?'active':''}" data-p="studio1">
+            <div class="preset-name">Studio 1F</div>
+            <div class="preset-meta">1 Floor | Loft</div>
+          </div>
+        </div>
+        <div class="btn-row"><button class="btn primary" id="btnExportPreset">Export Client HTML</button></div>
+      `;
+      drawerBody.querySelectorAll("[data-p]").forEach(c => {
+        c.onclick = () => {
+          activePresetKey = c.dataset.p;
+          building = validateAndNormalizeTower(PRESET_BUILDERS[activePresetKey]());
+          selectFloor(building.floors.length > 1 ? -1 : 0);
+          openTab("presets");
+          showToast(`Loaded ${building.name}`);
+        };
+      });
+      document.getElementById("btnExportPreset").onclick = exportWebsite;
+    }
+  }
+
+  function closeDrawer() {
+    drawer.classList.remove("open");
+    activeTab = null;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  }
+  document.getElementById("btnCloseDrawer").addEventListener("click", closeDrawer);
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => openTab(b.dataset.tab)));
+
+  /* ================= FILE PICKER & SETTINGS ================= */
+  document.getElementById("hiddenFileInput").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    uploadedImageMime = file.type || "image/jpeg";
+    const reader = new FileReader();
+    reader.onload = ev => {
+      uploadedDataUrl = ev.target.result;
+      uploadedImageBase64 = String(uploadedDataUrl).split(",")[1] || "";
+      const img = document.getElementById("previewImg"), lbl = document.getElementById("uploadLabel");
+      if (img) { img.src = uploadedDataUrl; img.style.display = "block"; }
+      if (lbl) lbl.textContent = file.name;
+      showToast("Blueprint loaded");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  const settingsModal = document.getElementById("settingsModal");
+  function openSettings() {
+    const s = loadSettings();
+    document.getElementById("apiKeyInput").value = s.apiKey;
+    document.getElementById("modelSelect").value = s.model;
+    document.getElementById("customModelInput").value = s.customModel;
+    settingsModal.classList.add("open");
+  }
+  document.getElementById("btnSettings").addEventListener("click", openSettings);
+  document.getElementById("btnCloseSettings").addEventListener("click", () => settingsModal.classList.remove("open"));
+  document.getElementById("btnSaveSettings").addEventListener("click", () => {
+    saveSettings({
+      apiKey: document.getElementById("apiKeyInput").value.trim(),
+      model: document.getElementById("modelSelect").value,
+      customModel: document.getElementById("customModelInput").value.trim()
+    });
+    settingsModal.classList.remove("open");
+    showToast("Settings saved locally");
+  });
+  document.getElementById("btnClearKey").addEventListener("click", () => {
+    document.getElementById("apiKeyInput").value = "";
+    saveSettings({ apiKey: "", model: "gemini-2.5-flash", customModel: "" });
+    showToast("API key cleared");
+  });
+
+  function showToast(msg) {
+    if (window.AndroidBridge && typeof window.AndroidBridge.showToast === "function") {
+      window.AndroidBridge.showToast(msg);
+    } else {
+      const t = document.getElementById("statusText"), prev = t.textContent;
+      t.textContent = msg;
+      setTimeout(() => { if (t.textContent === msg) t.textContent = prev; }, 2200);
+    }
+  }
+
+  /* ================= BOOT ================= */
+  building = validateAndNormalizeTower(makeSkyline10F());
+  resize();
+  selectFloor(-1);
+  animate();
+})();
+</script>
+</body>
+</html>
